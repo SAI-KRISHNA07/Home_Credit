@@ -1,0 +1,260 @@
+Analysis run: 2026-12-22 18:31:38
+Source SQL:   sql\06_analysis_q1_q4.sql
+Database:     home_credit.duckdb (read-only)
+Queries run:  28
+
+=== Q1.1: Overall baseline default rate across all already-approved applicants. ===
+segment      n  n_defaults  default_rate_pct  pct_of_all_defaults  lift_vs_overall  ci95_halfwidth_pp  few_defaults
+overall 307511     24825.0              8.07                100.0              1.0                0.1         False
+
+=== Q1.2: Default rate by 10-year age band (half-open intervals [20,30)..60+). ===
+age_band     n  n_defaults  default_rate_pct  pct_of_all_defaults  lift_vs_overall  ci95_halfwidth_pp  few_defaults
+   20-29 45186      5171.0             11.44                20.83             1.42               0.29         False
+   30-39 82331      7897.0              9.59                31.81             1.19               0.20         False
+   40-49 76599      5853.0              7.64                23.58             0.95               0.19         False
+   50-59 68094      4168.0              6.12                16.79             0.76               0.18         False
+     60+ 35301      1736.0              4.92                 6.99             0.61               0.23         False
+
+=== Q1.3: Default rate by income band from QUANTILE_CONT quintile cut-points ===
+ income_band  min_income  max_income     n  n_defaults  default_rate_pct  pct_of_all_defaults  lift_vs_overall  ci95_halfwidth_pp  few_defaults
+   B1_le_99k     25650.0     99000.0 63671      5225.0              8.21                21.05             1.02               0.21         False
+ B2_99k_135k     99031.5    135000.0 85756      7365.0              8.59                29.67             1.06               0.19         False
+B3_135k_162k    135256.5    162000.0 35453      3079.0              8.68                12.40             1.08               0.29         False
+B4_162k_225k    162279.0    225000.0 75513      6084.0              8.06                24.51             1.00               0.19         False
+  B5_gt_225k    225112.5 117000000.0 47118      3072.0              6.52                12.37             0.81               0.22         False
+
+=== Q1.4: Default rate by loan contract type (Cash loans vs. Revolving loans). ===
+NAME_CONTRACT_TYPE      n  n_defaults  default_rate_pct  pct_of_all_defaults  lift_vs_overall  ci95_halfwidth_pp  few_defaults
+        Cash loans 278232     23221.0              8.35                93.54             1.03               0.10         False
+   Revolving loans  29279      1604.0              5.48                 6.46             0.68               0.26         False
+
+=== Q1.5: Default rate by DAYS_EMPLOYED placeholder flag (365243 = Pensioner / ===
+ is_days_employed_placeholder      n  n_defaults  default_rate_pct  pct_of_all_defaults  lift_vs_overall  ci95_halfwidth_pp  few_defaults
+                        False 252137     21835.0              8.66                87.96             1.07               0.11         False
+                         True  55374      2990.0              5.40                12.04             0.67               0.19         False
+
+=== Q1.6: Cross-tab age_band x is_days_employed_placeholder. ===
+age_band  is_days_employed_placeholder     n  n_defaults  default_rate_pct  pct_of_all_defaults  lift_vs_overall  ci95_halfwidth_pp  few_defaults
+   20-29                         False 45049      5152.0             11.44                20.75             1.42               0.29         False
+   20-29                          True   137        19.0             13.87                 0.08             1.72               5.79          True
+   30-39                         False 81829      7838.0              9.58                31.57             1.19               0.20         False
+   30-39                          True   502        59.0             11.75                 0.24             1.46               2.82          True
+   40-49                         False 74758      5696.0              7.62                22.94             0.94               0.19         False
+   40-49                          True  1841       157.0              8.53                 0.63             1.06               1.28         False
+   50-59                         False 44590      2885.0              6.47                11.62             0.80               0.23         False
+   50-59                          True 23504      1283.0              5.46                 5.17             0.68               0.29         False
+     60+                         False  5911       264.0              4.47                 1.06             0.55               0.53         False
+     60+                          True 29390      1472.0              5.01                 5.93             0.62               0.25         False
+
+=== Q2.1: Default rate by primary three-bucket bureau history status ===
+             bureau_status      n  n_defaults  default_rate_pct  pct_of_all_defaults  lift_vs_overall  ci95_halfwidth_pp  few_defaults
+    file_currently_overdue   3397       540.0             15.90                 2.18             1.97               1.23         False
+file_not_currently_overdue 260094     19828.0              7.62                79.87             0.94               0.10         False
+            no_bureau_file  44020      4457.0             10.12                17.95             1.25               0.28         False
+
+=== Q2.2: Default rate by headline currently-overdue account count band ===
+bureau_overdue_cnt_band      n  n_defaults  default_rate_pct  pct_of_all_defaults  lift_vs_overall  ci95_halfwidth_pp  few_defaults
+0_not_currently_overdue 260094     19828.0              7.62                79.87             0.94               0.10         False
+    1_currently_overdue   3177       460.0             14.48                 1.85             1.79               1.22         False
+   2+_currently_overdue    220        80.0             36.36                 0.32             4.50               6.36          True
+         no_bureau_file  44020      4457.0             10.12                17.95             1.25               0.28         False
+
+=== Q2.2b: Footnote-only split of 2+ into 2-3 vs. 4+ currently overdue accounts. ===
+     overdue_cnt_detail      n  n_defaults  default_rate_pct  pct_of_all_defaults  lift_vs_overall  ci95_halfwidth_pp  few_defaults
+0_not_currently_overdue 260094     19828.0              7.62                79.87             0.94               0.10         False
+    1_currently_overdue   3177       460.0             14.48                 1.85             1.79               1.22         False
+  2-3_currently_overdue    201        67.0             33.33                 0.27             4.13               6.52          True
+   4+_currently_overdue     19        13.0             68.42                 0.05             8.48              20.90          True
+         no_bureau_file  44020      4457.0             10.12                17.95             1.25               0.28         False
+
+=== Q2.3: Bureau overdue-definition sensitivity ("definitions change the conclusion"). ===
+                                   definition                           bucket      n  n_defaults  default_rate_pct  pct_of_all_defaults  lift_vs_overall  ci95_halfwidth_pp  few_defaults
+              primary: CREDIT_DAY_OVERDUE > 0           file_currently_overdue   3397       540.0             15.90                 2.18             1.97               1.23         False
+              primary: CREDIT_DAY_OVERDUE > 0       file_not_currently_overdue 260094     19828.0              7.62                79.87             0.94               0.10         False
+              primary: CREDIT_DAY_OVERDUE > 0                   no_bureau_file  44020      4457.0             10.12                17.95             1.25               0.28         False
+           sens_1: AMT_CREDIT_SUM_OVERDUE > 0           file_currently_overdue   3334       540.0             16.20                 2.18             2.01               1.25         False
+           sens_1: AMT_CREDIT_SUM_OVERDUE > 0       file_not_currently_overdue 260157     19828.0              7.62                79.87             0.94               0.10         False
+           sens_1: AMT_CREDIT_SUM_OVERDUE > 0                   no_bureau_file  44020      4457.0             10.12                17.95             1.25               0.28         False
+sens_2: AMT_CREDIT_MAX_OVERDUE > 0 (5-bucket)                 1_no_bureau_file  44020      4457.0             10.12                17.95             1.25               0.28         False
+sens_2: AMT_CREDIT_MAX_OVERDUE > 0 (5-bucket)      2_file_ever_max_overdue_gt0  70440      6689.0              9.50                26.94             1.18               0.22         False
+sens_2: AMT_CREDIT_MAX_OVERDUE > 0 (5-bucket)          3_file_all_null_unknown  79605      5945.0              7.47                23.95             0.93               0.18         False
+sens_2: AMT_CREDIT_MAX_OVERDUE > 0 (5-bucket)  4_file_partial_null_no_positive  96171      6439.0              6.70                25.94             0.83               0.16         False
+sens_2: AMT_CREDIT_MAX_OVERDUE > 0 (5-bucket) 5_file_all_records_verified_zero  17275      1295.0              7.50                 5.22             0.93               0.39         False
+
+=== Q3.1: Default rate by three-bucket previous-application status. ===
+        prev_app_status      n  n_defaults  default_rate_pct  pct_of_all_defaults  lift_vs_overall  ci95_halfwidth_pp  few_defaults
+   has_prev_any_refusal 100294     10352.0             10.32                41.70             1.28               0.19         False
+    has_prev_no_refusal 190763     13493.0              7.07                54.35             0.88               0.12         False
+no_previous_application  16454       980.0              5.96                 3.95             0.74               0.36         False
+
+=== Q3.2: Previous refusals controlled for application volume (prev_app_cnt band). ===
+prev_cnt_band         prev_app_status     n  n_defaults  default_rate_pct  pct_of_all_defaults  lift_vs_overall  ci95_halfwidth_pp  few_defaults
+0_no_prev_app no_previous_application 16454       980.0              5.96                 3.95             0.74               0.36         False
+        1_app    has_prev_any_refusal   250        25.0             10.00                 0.10             1.24               3.72          True
+        1_app     has_prev_no_refusal 52283      4375.0              8.37                17.62             1.04               0.24         False
+     2-3_apps    has_prev_any_refusal 14296      1667.0             11.66                 6.72             1.44               0.53         False
+     2-3_apps     has_prev_no_refusal 71517      5058.0              7.07                20.37             0.88               0.19         False
+     4-6_apps    has_prev_any_refusal 32087      3263.0             10.17                13.14             1.26               0.33         False
+     4-6_apps     has_prev_no_refusal 48546      3001.0              6.18                12.09             0.77               0.21         False
+      7+_apps    has_prev_any_refusal 53661      5397.0             10.06                21.74             1.25               0.25         False
+      7+_apps     has_prev_no_refusal 18417      1059.0              5.75                 4.27             0.71               0.34         False
+
+=== Q3.3: Default rate by refusal_share band (EXPLORATORY post-hoc cut-points). ===
+               refusal_share_band      n  n_defaults  default_rate_pct  pct_of_all_defaults  lift_vs_overall  ci95_halfwidth_pp  few_defaults
+                    0_no_prev_app  16454       980.0              5.96                 3.95             0.74               0.36         False
+                   1_0pct_refused 190763     13493.0              7.07                54.35             0.88               0.12         False
+                   2_gt0_to_25pct  47397      3846.0              8.11                15.49             1.01               0.25         False
+                  3_gt25_to_50pct  41739      4729.0             11.33                19.05             1.40               0.30         False
+               4_gt50_to_lt100pct  10723      1729.0             16.12                 6.96             2.00               0.70         False
+5_100pct_refused_small_unreliable    435        48.0             11.03                 0.19             1.37               2.94          True
+
+=== Q3.4: Cross-tab prev_app_status x inst_history_status ("new to Home Credit"). ===
+        prev_app_status     inst_history_status      n  n_defaults  default_rate_pct  pct_of_all_defaults  lift_vs_overall  ci95_halfwidth_pp  few_defaults
+   has_prev_any_refusal has_installment_history  99898     10316.0             10.33                41.55             1.28               0.19         False
+   has_prev_any_refusal  no_installment_history    396        36.0              9.09                 0.15             1.13               2.83          True
+    has_prev_no_refusal has_installment_history 190233     13450.0              7.07                54.18             0.88               0.12         False
+    has_prev_no_refusal  no_installment_history    530        43.0              8.11                 0.17             1.00               2.32          True
+no_previous_application has_installment_history   1512       110.0              7.28                 0.44             0.90               1.31         False
+no_previous_application  no_installment_history  14942       870.0              5.82                 3.50             0.72               0.38         False
+
+=== Q3.5: History-aware exploratory combined 3 red flags (precision vs. reach). ===
+           red_flag_status      n  n_defaults  default_rate_pct  pct_of_all_defaults  lift_vs_overall  ci95_halfwidth_pp  few_defaults
+              any_red_flag   6453      1019.0             15.79                 4.10             1.96               0.89         False
+  complete_history_no_flag 244341     18773.0              7.68                75.62             0.95               0.11         False
+incomplete_history_no_flag  56717      5033.0              8.87                20.27             1.10               0.23         False
+
+=== Q4.1: Default rate by worst-ever DPD bucket (PRIMARY: incl. short-paid). ===
+          worst_dpd_bucket      n  n_defaults  default_rate_pct  pct_of_all_defaults  lift_vs_overall  ci95_halfwidth_pp  few_defaults
+              1_no_history  15868       949.0              5.98                 3.82             0.74               0.37         False
+2_no_eligible_installments     11         1.0              9.09                 0.00             1.13              16.99          True
+                 3_on_time 136588      9292.0              6.80                37.43             0.84               0.13         False
+                    4_1-30 136113     12561.0              9.23                50.60             1.14               0.15         False
+                   5_31-59  10168      1103.0             10.85                 4.44             1.34               0.60         False
+                     6_60+   8763       919.0             10.49                 3.70             1.30               0.64         False
+
+=== Q4.2: Default rate by count of 60+ DPD events (PRIMARY: incl. short-paid). ===
+          dpd60_event_band      n  n_defaults  default_rate_pct  pct_of_all_defaults  lift_vs_overall  ci95_halfwidth_pp  few_defaults
+              0_no_history  15868       949.0              5.98                 3.82             0.74               0.37         False
+1_no_eligible_installments     11         1.0              9.09                 0.00             1.13              16.99          True
+                2_0_events 282869     22956.0              8.12                92.47             1.01               0.10         False
+                 3_1_event   6970       660.0              9.47                 2.66             1.17               0.69         False
+               4_2+_events   1793       259.0             14.45                 1.04             1.79               1.63         False
+
+=== Q4.3: Default rate by share of installments paid late (PRIMARY: DPD > 0, incl. short-paid). ===
+           share_late_band      n  n_defaults  default_rate_pct  pct_of_all_defaults  lift_vs_overall  ci95_halfwidth_pp  few_defaults
+              0_no_history  15868       949.0              5.98                 3.82             0.74               0.37         False
+1_no_eligible_installments     11         1.0              9.09                 0.00             1.13              16.99          True
+               2_0pct_late 136588      9292.0              6.80                37.43             0.84               0.13         False
+            3_gt0_to_10pct  75203      5919.0              7.87                23.84             0.97               0.19         False
+           4_gt10_to_25pct  48908      4860.0              9.94                19.58             1.23               0.27         False
+            5_gt25pct_late  30933      3804.0             12.30                15.32             1.52               0.37         False
+
+=== Q4.4: Recent-12 window (N = 12, judgment call): worst DPD bucket (PRIMARY). ===
+      r12_worst_dpd_bucket      n  n_defaults  default_rate_pct  pct_of_all_defaults  lift_vs_overall  ci95_halfwidth_pp  few_defaults
+              1_no_history  15868       949.0              5.98                 3.82             0.74               0.37         False
+2_no_eligible_installments     11         1.0              9.09                 0.00             1.13              16.99          True
+                 3_on_time 194898     13190.0              6.77                53.13             0.84               0.11         False
+                    4_1-30  90086      9730.0             10.80                39.19             1.34               0.20         False
+                   5_31-59   3651       544.0             14.90                 2.19             1.85               1.16         False
+                     6_60+   2997       411.0             13.71                 1.66             1.70               1.23         False
+
+=== Q4.4b: Recent-12 share late (PRIMARY: DPD > 0, incl. short-paid). ===
+       r12_share_late_band      n  n_defaults  default_rate_pct  pct_of_all_defaults  lift_vs_overall  ci95_halfwidth_pp  few_defaults
+              0_no_history  15868       949.0              5.98                 3.82             0.74               0.37         False
+1_no_eligible_installments     11         1.0              9.09                 0.00             1.13              16.99          True
+               2_0pct_late 194898     13190.0              6.77                53.13             0.84               0.11         False
+            3_gt0_to_10pct  33843      3101.0              9.16                12.49             1.14               0.31         False
+           4_gt10_to_25pct  32528      3609.0             11.10                14.54             1.37               0.34         False
+            5_gt25pct_late  30363      3975.0             13.09                16.01             1.62               0.38         False
+
+=== Q4.5: Side-by-side "definitions change the conclusion" comparison table. ===
+                              measure      n  n_defaults  default_rate_pct  pct_of_all_defaults  lift_vs_overall  ci95_halfwidth_pp  few_defaults
+            1_ever_any_late (dpd > 0) 155044     14583.0              9.41                58.74             1.17               0.15         False
+            2_ever_30plus (dpd >= 31)  18931      2022.0             10.68                 8.15             1.32               0.44         False
+       3_ever_60plus (cnt_dpd60 >= 1)   8763       919.0             10.49                 3.70             1.30               0.64         False
+4_ever_60plus_repeat (cnt_dpd60 >= 2)   1793       259.0             14.45                 1.04             1.79               1.63         False
+  5_share_late_gt25pct (full history)  30933      3804.0             12.30                15.32             1.52               0.37         False
+             6_r12_any_late (last 12)  96734     10685.0             11.05                43.04             1.37               0.20         False
+               7_r12_60plus (last 12)   2997       411.0             13.71                 1.66             1.70               1.23         False
+   8_r12_share_late_gt25pct (last 12)  30363      3975.0             13.09                16.01             1.62               0.38         False
+
+=== Q4.6: Sensitivity check — primary (incl. short-paid) vs. excl. short-paid ===
+        variant                     bucket      n  n_defaults  default_rate_pct  pct_of_all_defaults  lift_vs_overall  ci95_halfwidth_pp  few_defaults
+excl_short_paid               1_no_history  15868       949.0              5.98                 3.82             0.74               0.37         False
+excl_short_paid 2_no_eligible_installments     15         1.0              6.67                 0.00             0.83              12.62          True
+excl_short_paid                  3_on_time 136639      9302.0              6.81                37.47             0.84               0.13         False
+excl_short_paid                     4_1-30 136082     12561.0              9.23                50.60             1.14               0.15         False
+excl_short_paid                    5_31-59  10166      1100.0             10.82                 4.43             1.34               0.60         False
+excl_short_paid                      6_60+   8741       912.0             10.43                 3.67             1.29               0.64         False
+incl_short_paid               1_no_history  15868       949.0              5.98                 3.82             0.74               0.37         False
+incl_short_paid 2_no_eligible_installments     11         1.0              9.09                 0.00             1.13              16.99          True
+incl_short_paid                  3_on_time 136588      9292.0              6.80                37.43             0.84               0.13         False
+incl_short_paid                     4_1-30 136113     12561.0              9.23                50.60             1.14               0.15         False
+incl_short_paid                    5_31-59  10168      1103.0             10.85                 4.44             1.34               0.60         False
+incl_short_paid                      6_60+   8763       919.0             10.49                 3.70             1.30               0.64         False
+
+=== Q4.7: NULL-payment reporting ("both ways", docs/metric_definitions.md §5). ===
+     null_and_dpd_group      n  n_defaults  default_rate_pct  pct_of_all_defaults  lift_vs_overall  ci95_halfwidth_pp  few_defaults
+           0_no_history  15868       949.0              5.98                 3.82             0.74               0.37         False
+1_has_null_payment_inst   1075       195.0             18.14                 0.79             2.25               2.30         False
+  2_no_null_no_eligible      3         0.0              0.00                 0.00             0.00               0.00          True
+      3_no_null_on_time 136431      9271.0              6.80                37.35             0.84               0.13         False
+         4_no_null_1-30 135498     12455.0              9.19                50.17             1.14               0.15         False
+        5_no_null_31-59  10037      1068.0             10.64                 4.30             1.32               0.60         False
+          6_no_null_60+   8599       887.0             10.32                 3.57             1.28               0.64         False
+
+=== Q4.8: Segment comparison by age_band — does delinquency measure change the ===
+age_band     n  n_defaults  default_rate_pct  pct_ever_any_late  pct_ever_60plus  pct_share_late_gt25  pct_r12_share_late_gt25  few_defaults
+   20-29 42141      4938.0             11.72              47.62             1.96                11.26                    11.44         False
+   30-39 78111      7622.0              9.76              55.06             2.91                11.78                    11.59         False
+   40-49 73136      5668.0              7.75              54.74             3.42                10.15                     9.92         False
+   50-59 64638      4001.0              6.19              53.14             3.13                 9.76                     9.42         False
+     60+ 33606      1646.0              4.90              52.32             3.39                 9.70                     9.38         False
+
+=== Q4.9: Volume confound check — ever_60plus controlled for n_elig_incl_sp band ===
+inst_cnt_band  ever_60plus      n  n_defaults  default_rate_pct  pct_of_all_defaults  lift_vs_overall  ci95_halfwidth_pp  few_defaults
+       1_1-12        False  84473      7734.0              9.16                31.15             1.13               0.19         False
+       1_1-12         True    845       110.0             13.02                 0.44             1.61               2.27         False
+      2_13-36        False 106280      8573.0              8.07                34.53             1.00               0.16         False
+      2_13-36         True   3136       368.0             11.73                 1.48             1.45               1.13         False
+     3_37-100        False  68129      5050.0              7.41                20.34             0.92               0.20         False
+     3_37-100         True   3300       315.0              9.55                 1.27             1.18               1.00         False
+       4_100+        False  23987      1599.0              6.67                 6.44             0.83               0.32         False
+       4_100+         True   1482       126.0              8.50                 0.51             1.05               1.42         False
+
+=== Q4.10: EXPLORATORY 5-day grace period sensitivity (DPD > 5 vs. locked DPD > 0) ===
+                        rule share_late_band      n  n_defaults  default_rate_pct  pct_of_all_defaults  lift_vs_overall  ci95_halfwidth_pp  few_defaults
+           dpd_gt_0 (locked)     1_0pct_late 136588      9292.0              6.80                37.43             0.84               0.13         False
+           dpd_gt_0 (locked)  2_gt0_to_10pct  75203      5919.0              7.87                23.84             0.97               0.19         False
+           dpd_gt_0 (locked) 3_gt10_to_25pct  48908      4860.0              9.94                19.58             1.23               0.27         False
+           dpd_gt_0 (locked)  4_gt25pct_late  30933      3804.0             12.30                15.32             1.52               0.37         False
+dpd_gt_5 (exploratory grace)     1_0pct_late 195656     14386.0              7.35                57.95             0.91               0.12         False
+dpd_gt_5 (exploratory grace)  2_gt0_to_10pct  64559      5666.0              8.78                22.82             1.09               0.22         False
+dpd_gt_5 (exploratory grace) 3_gt10_to_25pct  21547      2377.0             11.03                 9.58             1.37               0.42         False
+dpd_gt_5 (exploratory grace)  4_gt25pct_late   9870      1446.0             14.65                 5.82             1.81               0.70         False
+
+=== Q4.11: Volume confound check for share_late > 25% (tests P9). ===
+inst_cnt_band  late_gt25     n  n_defaults  default_rate_pct  pct_of_all_defaults  lift_vs_overall  ci95_halfwidth_pp  few_defaults
+        1_1-6      False 27587      2247.0              8.15                 9.05             1.01               0.32         False
+        1_1-6       True  2051       315.0             15.36                 1.27             1.90               1.56         False
+       2_7-12      False 49725      4341.0              8.73                17.49             1.08               0.25         False
+       2_7-12       True  5955       941.0             15.80                 3.79             1.96               0.93         False
+      3_13-36      False 95557      7261.0              7.60                29.25             0.94               0.17         False
+      3_13-36       True 13859      1680.0             12.12                 6.77             1.50               0.54         False
+        4_37+      False 87830      6222.0              7.08                25.06             0.88               0.17         False
+        4_37+       True  9068       868.0              9.57                 3.50             1.19               0.61         False
+
+=== Q4.12: Signal overlap — refusal_group (25-99% refused) x late_group (share_late > 25%). ===
+ refusal_group    late_group      n  n_defaults  default_rate_pct  pct_of_all_defaults  lift_vs_overall  ci95_halfwidth_pp  few_defaults
+     0_no_prev     late_gt25    218        21.0              9.63                 0.08             1.19               3.92          True
+     0_no_prev   no_eligible  14944       870.0              5.82                 3.50             0.72               0.38         False
+     0_no_prev not_late_gt25   1292        89.0              6.89                 0.36             0.85               1.38          True
+1_none_refused     late_gt25  18860      2160.0             11.45                 8.70             1.42               0.45         False
+1_none_refused   no_eligible    537        44.0              8.19                 0.18             1.01               2.32          True
+1_none_refused not_late_gt25 171366     11289.0              6.59                45.47             0.82               0.12         False
+       2_other     late_gt25   4643       496.0             10.68                 2.00             1.32               0.89         False
+       2_other   no_eligible    224        21.0              9.38                 0.08             1.16               3.82          True
+       2_other not_late_gt25  42965      3377.0              7.86                13.60             0.97               0.25         False
+  3_gt25_lt100     late_gt25   7212      1127.0             15.63                 4.54             1.94               0.84         False
+  3_gt25_lt100   no_eligible    174        15.0              8.62                 0.06             1.07               4.17          True
+  3_gt25_lt100 not_late_gt25  45076      5316.0             11.79                21.41             1.46               0.30         False

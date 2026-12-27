@@ -1,0 +1,289 @@
+Profile run: 2026-12-22 04:30:41
+Source SQL:  sql\01_profile.sql
+Database:    home_credit.duckdb (read-only)
+Queries run: 23
+
+=== Q1.1: Row count, distinct natural key count, duplicate key count, and ===
+           table_name  row_count  distinct_keys  dup_key_groups  distinct_sk_id_curr                       key_checked
+    application_train     307511         307511               0               307511                        SK_ID_CURR
+               bureau    1716428        1716428               0               305811                      SK_ID_BUREAU
+ previous_application    1670214        1670214               0               338857                        SK_ID_PREV
+installments_payments   13605401       12861994          730634               339587 SK_ID_PREV, NUM_INSTALMENT_NUMBER
+
+=== Q1.2: Applicant overlap between application_train and each child table. ===
+          child_table  child_distinct_applicants  matched_in_train  train_without_child  child_only_not_in_train
+               bureau                     305811            263491                44020                    42320
+ previous_application                     338857            291057                16454                    47800
+installments_payments                     339587            291643                15868                    47944
+
+=== Q1.3: Exact baseline TARGET distribution (sample size and share). ===
+ TARGET  n_applicants  pct_of_train
+      0        282686       91.9271
+      1         24825        8.0729
+
+=== Q2.1: NULL counts and percentages for candidate application_train columns. ===
+                  col_name  null_cnt  null_pct
+               OWN_CAR_AGE    202929   65.9908
+              EXT_SOURCE_1    173378   56.3811
+           OCCUPATION_TYPE     96391   31.3455
+              EXT_SOURCE_3     60965   19.8253
+AMT_REQ_CREDIT_BUREAU_YEAR     41519   13.5016
+              EXT_SOURCE_2       660    0.2146
+           AMT_GOODS_PRICE       278    0.0904
+               AMT_ANNUITY        12    0.0039
+           CNT_FAM_MEMBERS         2    0.0007
+                AMT_CREDIT         0    0.0000
+          AMT_INCOME_TOTAL         0    0.0000
+              CNT_CHILDREN         0    0.0000
+               CODE_GENDER         0    0.0000
+                DAYS_BIRTH         0    0.0000
+             DAYS_EMPLOYED         0    0.0000
+           DAYS_ID_PUBLISH         0    0.0000
+         DAYS_REGISTRATION         0    0.0000
+              FLAG_OWN_CAR         0    0.0000
+           FLAG_OWN_REALTY         0    0.0000
+        NAME_CONTRACT_TYPE         0    0.0000
+       NAME_EDUCATION_TYPE         0    0.0000
+        NAME_FAMILY_STATUS         0    0.0000
+         NAME_HOUSING_TYPE         0    0.0000
+          NAME_INCOME_TYPE         0    0.0000
+         ORGANIZATION_TYPE         0    0.0000
+      REGION_RATING_CLIENT         0    0.0000
+                SK_ID_CURR         0    0.0000
+                    TARGET         0    0.0000
+
+=== Q2.2: Numeric sanity check (min, p01, p25, median, p75, p99, max) on key ===
+                          metric  n_non_null  min_val       p01       p25       p50       p75        p99      max_val
+                AMT_INCOME_TOTAL      307511  25650.0  45000.00 112500.00 147150.00 202500.00  472500.00 117000000.00
+                      AMT_CREDIT      307511  45000.0  76410.00 270000.00 513531.00 808650.00 1854000.00   4050000.00
+                     AMT_ANNUITY      307499   1615.5   6182.91  16524.00  24903.00  34596.00   70006.50    258025.50
+  AGE_YEARS (-DAYS_BIRTH/365.25)      307511     20.5     22.62     33.98     43.12     53.89      66.86        69.07
+DAYS_EMPLOYED (raw incl. 365243)      307511 -17912.0 -10894.90  -2760.00  -1213.00   -289.00  365243.00    365243.00
+    DAYS_EMPLOYED (excl. 365243)      252137 -17912.0 -11338.28  -3175.00  -1648.00   -767.00    -111.00         0.00
+                     OWN_CAR_AGE      104582      0.0      0.00      5.00      9.00     15.00      64.00        91.00
+
+=== Q2.3: Deep dive on DAYS_EMPLOYED placeholder (365243) and any other positive ===
+days_employed_bucket  n_applicants  pct_of_train  n_defaults  default_rate_pct  mean_raw_days
+     negative_normal        252135       81.9922     21834.0            8.6596        -2384.2
+  placeholder_365243         55374       18.0072      2990.0            5.3996       365243.0
+                zero             2        0.0007         1.0           50.0000            0.0
+
+=== Q2.4: Which NAME_INCOME_TYPE categories hold the DAYS_EMPLOYED = 365243 rows? ===
+    NAME_INCOME_TYPE  total_in_type  n_placeholder_365243  pct_placeholder
+           Pensioner          55362                 55352            99.98
+          Unemployed             22                    22           100.00
+             Working         158774                     0             0.00
+Commercial associate          71617                     0             0.00
+       State servant          21703                     0             0.00
+             Student             18                     0             0.00
+         Businessman             10                     0             0.00
+     Maternity leave              5                     0             0.00
+
+=== Q2.5: Extreme income check (verify outliers such as the famous 117M income row). ===
+ SK_ID_CURR  TARGET  AMT_INCOME_TOTAL  AMT_CREDIT     NAME_INCOME_TYPE NAME_CONTRACT_TYPE OCCUPATION_TYPE
+     114967       1       117000000.0    562491.0              Working         Cash loans        Laborers
+     336147       0        18000090.0    675000.0 Commercial associate         Cash loans            None
+     385674       0        13500000.0   1400503.5 Commercial associate         Cash loans            None
+     190160       0         9000000.0   1431531.0              Working         Cash loans        Managers
+     252084       0         6750000.0    790830.0              Working         Cash loans        Laborers
+     219563       0         4500000.0   2250000.0              Working    Revolving loans        Managers
+     432980       0         4500000.0   1755000.0              Working         Cash loans        Managers
+     317748       0         4500000.0    835380.0              Working         Cash loans        Laborers
+     337151       0         4500000.0    450000.0              Working         Cash loans        Managers
+     310601       0         3950059.5    675000.0 Commercial associate         Cash loans        Managers
+
+=== Q2.6: Categorical distributions for candidate segmentation fields (looking for ===
+           col_name                           val  n_rows
+        CODE_GENDER                             F  202448
+        CODE_GENDER                             M  105059
+        CODE_GENDER                           XNA       4
+       FLAG_OWN_CAR                             N  202924
+       FLAG_OWN_CAR                             Y  104587
+    FLAG_OWN_REALTY                             Y  213312
+    FLAG_OWN_REALTY                             N   94199
+ NAME_CONTRACT_TYPE                    Cash loans  278232
+ NAME_CONTRACT_TYPE               Revolving loans   29279
+NAME_EDUCATION_TYPE Secondary / secondary special  218391
+NAME_EDUCATION_TYPE              Higher education   74863
+NAME_EDUCATION_TYPE             Incomplete higher   10277
+NAME_EDUCATION_TYPE               Lower secondary    3816
+NAME_EDUCATION_TYPE               Academic degree     164
+ NAME_FAMILY_STATUS                       Married  196432
+ NAME_FAMILY_STATUS          Single / not married   45444
+ NAME_FAMILY_STATUS                Civil marriage   29775
+ NAME_FAMILY_STATUS                     Separated   19770
+ NAME_FAMILY_STATUS                         Widow   16088
+ NAME_FAMILY_STATUS                       Unknown       2
+  NAME_HOUSING_TYPE             House / apartment  272868
+  NAME_HOUSING_TYPE                  With parents   14840
+  NAME_HOUSING_TYPE           Municipal apartment   11183
+  NAME_HOUSING_TYPE              Rented apartment    4881
+  NAME_HOUSING_TYPE              Office apartment    2617
+  NAME_HOUSING_TYPE               Co-op apartment    1122
+   NAME_INCOME_TYPE                       Working  158774
+   NAME_INCOME_TYPE          Commercial associate   71617
+   NAME_INCOME_TYPE                     Pensioner   55362
+   NAME_INCOME_TYPE                 State servant   21703
+   NAME_INCOME_TYPE                    Unemployed      22
+   NAME_INCOME_TYPE                       Student      18
+   NAME_INCOME_TYPE                   Businessman      10
+   NAME_INCOME_TYPE               Maternity leave       5
+
+=== Q2.7: Check junk values ('XNA', 'Unknown', NULL) in high-cardinality ===
+         col_name    val  n_rows
+  OCCUPATION_TYPE <NULL>   96391
+ORGANIZATION_TYPE    XNA   55374
+ORGANIZATION_TYPE  Other   16683
+
+=== Q3.1: NULL counts and percentages for all bureau columns. ===
+              col_name  null_cnt  null_pct
+           AMT_ANNUITY   1226791   71.4735
+AMT_CREDIT_MAX_OVERDUE   1124488   65.5133
+     DAYS_ENDDATE_FACT    633653   36.9170
+  AMT_CREDIT_SUM_LIMIT    591780   34.4774
+   AMT_CREDIT_SUM_DEBT    257669   15.0119
+   DAYS_CREDIT_ENDDATE    105553    6.1496
+        AMT_CREDIT_SUM        13    0.0008
+AMT_CREDIT_SUM_OVERDUE         0    0.0000
+    CNT_CREDIT_PROLONG         0    0.0000
+         CREDIT_ACTIVE         0    0.0000
+       CREDIT_CURRENCY         0    0.0000
+    CREDIT_DAY_OVERDUE         0    0.0000
+           CREDIT_TYPE         0    0.0000
+           DAYS_CREDIT         0    0.0000
+    DAYS_CREDIT_UPDATE         0    0.0000
+          SK_ID_BUREAU         0    0.0000
+            SK_ID_CURR         0    0.0000
+
+=== Q3.2: Numeric sanity, NULL counts, and non-zero counts in bureau. ===
+                metric  n_non_null  n_null  pct_null  min_val      p50           p99     max_val  n_gt_zero  pct_gt_zero_non_null
+           DAYS_CREDIT     1716428       0      0.00  -2922.0   -987.0 -3.800000e+01         0.0          0                  0.00
+    CREDIT_DAY_OVERDUE     1716428       0      0.00      0.0      0.0  0.000000e+00      2792.0       4217                  0.25
+AMT_CREDIT_SUM_OVERDUE     1716428       0      0.00      0.0      0.0  0.000000e+00   3756681.0       4158                  0.24
+AMT_CREDIT_MAX_OVERDUE      591940 1124488     65.51      0.0      0.0  4.198875e+04 115987185.0     121290                 20.49
+    CNT_CREDIT_PROLONG     1716428       0      0.00      0.0      0.0  0.000000e+00         9.0       9114                  0.53
+        AMT_CREDIT_SUM     1716415      13      0.00      0.0 125518.5  3.700916e+06 585000000.0    1649833                 96.12
+
+=== Q3.3: Applicant-level bureau file_status and overdue-signal counts PLUS ===
+    file_status  n_applicants  n_defaults  default_rate_pct  apps_dpd_gt0  def_rate_dpd_gt0_pct  apps_amt_overdue_gt0  def_rate_amt_overdue_gt0_pct  apps_max_overdue_gt0  def_rate_max_overdue_gt0_pct  apps_max_overdue_all_null  def_rate_max_overdue_all_null_pct
+has_bureau_file        263491     20368.0            7.7301          3397               15.8964                  3334                       16.1968                 70440                         9.496                      79605                             7.4681
+ no_bureau_file         44020      4457.0           10.1249             0                   NaN                     0                           NaN                     0                           NaN                          0                                NaN
+
+=== Q3.4: Categorical distributions in bureau. ===
+       col_name                                          val  n_rows
+  CREDIT_ACTIVE                                       Closed 1079273
+  CREDIT_ACTIVE                                       Active  630607
+  CREDIT_ACTIVE                                         Sold    6527
+  CREDIT_ACTIVE                                     Bad debt      21
+CREDIT_CURRENCY                                   currency 1 1715020
+CREDIT_CURRENCY                                   currency 2    1224
+CREDIT_CURRENCY                                   currency 3     174
+CREDIT_CURRENCY                                   currency 4      10
+    CREDIT_TYPE                              Consumer credit 1251615
+    CREDIT_TYPE                                  Credit card  402195
+    CREDIT_TYPE                                     Car loan   27690
+    CREDIT_TYPE                                     Mortgage   18391
+    CREDIT_TYPE                                    Microloan   12413
+    CREDIT_TYPE                Loan for business development    1975
+    CREDIT_TYPE                         Another type of loan    1017
+    CREDIT_TYPE                         Unknown type of loan     555
+    CREDIT_TYPE       Loan for working capital replenishment     469
+    CREDIT_TYPE                    Cash loan (non-earmarked)      56
+    CREDIT_TYPE                             Real estate loan      27
+    CREDIT_TYPE           Loan for the purchase of equipment      19
+    CREDIT_TYPE Loan for purchase of shares (margin lending)       4
+    CREDIT_TYPE                             Interbank credit       1
+    CREDIT_TYPE                         Mobile operator loan       1
+
+=== Q4.1: NULL counts and percentages for key previous_application columns. ===
+                 col_name  null_cnt  null_pct
+       DAYS_FIRST_DRAWING    673065   40.2981
+           DAYS_FIRST_DUE    673065   40.2981
+            DAYS_LAST_DUE    673065   40.2981
+DAYS_LAST_DUE_1ST_VERSION    673065   40.2981
+         DAYS_TERMINATION    673065   40.2981
+              AMT_ANNUITY    372235   22.2867
+              CNT_PAYMENT    372230   22.2864
+               AMT_CREDIT         1    0.0001
+          AMT_APPLICATION         0    0.0000
+       CODE_REJECT_REASON         0    0.0000
+            DAYS_DECISION         0    0.0000
+     NAME_CONTRACT_STATUS         0    0.0000
+       NAME_CONTRACT_TYPE         0    0.0000
+               SK_ID_CURR         0    0.0000
+               SK_ID_PREV         0    0.0000
+
+=== Q4.2: Check 365243 placeholder counts across previous_application date fields. ===
+                 col_name  n_365243  min_val  max_excl_365243
+            DAYS_DECISION         0  -2922.0             -1.0
+       DAYS_FIRST_DRAWING    934444  -2922.0             -2.0
+           DAYS_FIRST_DUE     40645  -2892.0             -2.0
+DAYS_LAST_DUE_1ST_VERSION     93864  -2801.0           2389.0
+            DAYS_LAST_DUE    211221  -2889.0             -2.0
+         DAYS_TERMINATION    225913  -2874.0             -2.0
+
+=== Q4.3: Categorical distributions for key previous_application columns ===
+            col_name             val  n_rows
+  CODE_REJECT_REASON             XAP 1353093
+  CODE_REJECT_REASON              HC  175231
+  CODE_REJECT_REASON           LIMIT   55680
+  CODE_REJECT_REASON             SCO   37467
+  CODE_REJECT_REASON          CLIENT   26436
+  CODE_REJECT_REASON           SCOFR   12811
+  CODE_REJECT_REASON             XNA    5244
+  CODE_REJECT_REASON           VERIF    3535
+  CODE_REJECT_REASON          SYSTEM     717
+    NAME_CLIENT_TYPE        Repeater 1231261
+    NAME_CLIENT_TYPE             New  301363
+    NAME_CLIENT_TYPE       Refreshed  135649
+    NAME_CLIENT_TYPE             XNA    1941
+NAME_CONTRACT_STATUS        Approved 1036781
+NAME_CONTRACT_STATUS        Canceled  316319
+NAME_CONTRACT_STATUS         Refused  290678
+NAME_CONTRACT_STATUS    Unused offer   26436
+  NAME_CONTRACT_TYPE      Cash loans  747553
+  NAME_CONTRACT_TYPE  Consumer loans  729151
+  NAME_CONTRACT_TYPE Revolving loans  193164
+  NAME_CONTRACT_TYPE             XNA     346
+
+=== Q5.1: NULL counts and percentages for all installments_payments columns. ===
+              col_name  null_cnt  null_pct
+           AMT_PAYMENT      2905    0.0214
+    DAYS_ENTRY_PAYMENT      2905    0.0214
+        AMT_INSTALMENT         0    0.0000
+       DAYS_INSTALMENT         0    0.0000
+ NUM_INSTALMENT_NUMBER         0    0.0000
+NUM_INSTALMENT_VERSION         0    0.0000
+            SK_ID_CURR         0    0.0000
+            SK_ID_PREV         0    0.0000
+
+=== Q5.2: Diagnose the duplicate (SK_ID_PREV, NUM_INSTALMENT_NUMBER) keys flagged ===
+ dup_key_groups  total_rows_in_dup_groups  extra_rows_above_unique  max_rows_per_key  groups_diff_version  groups_diff_due_date  groups_diff_pay_date  groups_diff_amt_payment  groups_sum_pay_equals_inst
+         730634                 1474041.0                 743407.0                12                89897                   303                640382                   639028                      640503
+
+=== Q5.3: Sample 3 duplicate (SK_ID_PREV, NUM_INSTALMENT_NUMBER) groups to see ===
+ SK_ID_PREV  SK_ID_CURR  NUM_INSTALMENT_VERSION  NUM_INSTALMENT_NUMBER  DAYS_INSTALMENT  DAYS_ENTRY_PAYMENT  AMT_INSTALMENT  AMT_PAYMENT
+    1000005      176456                     1.0                      9          -1448.0             -1484.0       14713.605        2.790
+    1000005      176456                     1.0                      9          -1448.0             -1445.0       14713.605    14710.815
+    1000015      315553                     1.0                      5          -1243.0             -1278.0        5597.460        2.160
+    1000015      315553                     1.0                      5          -1243.0             -1239.0        5597.460     5595.300
+    1000019      176905                     1.0                      7          -2127.0             -2157.0        6072.165        0.090
+    1000019      176905                     1.0                      7          -2127.0             -2125.0        6072.165     6072.075
+
+=== Q5.4: Numeric sanity on installment amounts, dates, and raw row-level DPD ===
+               metric  n_non_null  min_val       p01      p50          p99     max_val
+      DAYS_INSTALMENT    13605401  -2922.0 -2832.000 -818.000    -21.00000      -1.000
+   DAYS_ENTRY_PAYMENT    13602496  -4921.0 -2837.000 -827.000    -28.00000      -1.000
+       AMT_INSTALMENT    13605401      0.0    13.275 8884.080 146068.69500 3771487.845
+          AMT_PAYMENT    13602496      0.0     3.780 8125.515 178003.95975 3771487.845
+RAW_DPD (ENTRY - DUE)    13602496  -3189.0   -60.000   -6.000     18.00000    2884.000
+
+=== Q5.5: Payment anomaly counts after the two-step version-aware collapse to ===
+ total_installments  n_with_any_null_row  n_all_null_no_payment  n_zero_amt_inst  n_zero_total_paid  n_short_paid_inst  n_overpaid_inst  n_late_incl_short_paid  n_dpd_60plus_incl_short_paid  n_mv_mismatch_non_null
+           12861994                 2891                   2890              264                  2               2934               17                 1103353                         15835                      19
+
+=== Q5.6: Distribution of rows per applicant in child tables (restricted to ===
+          child_table  applicants_with_rows  min_rows  median_rows  p95_rows  max_rows
+               bureau                263491         1          4.0      14.0       116
+ previous_application                291057         1          4.0      13.0        73
+installments_payments                291643         1         25.0     130.0       372
